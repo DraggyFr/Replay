@@ -1,0 +1,81 @@
+name: ReplayFPS 1.21.1 build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Fabric mod (Minecraft 1.21.1 / Java 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out port repository
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned upstream ReplayFPS source
+        run: |
+          git clone --depth 1 --branch v0.2.1 https://github.com/Igrium/ReplayFPS.git upstream
+          rsync -a --exclude='.git' --exclude='.github' --exclude='ccap_viewer/' upstream/ ./
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Port source to 1.21.1
+        run: |
+          python3 scripts/port.py
+          curl --fail --location --silent --show-error https://www.gnu.org/licenses/gpl-3.0.txt --output LICENSE
+          chmod +x gradlew
+
+      - name: Build and run tests
+        run: ./gradlew --no-daemon clean build
+
+      - name: Prepare release files
+        shell: bash
+        run: |
+          mkdir -p build/release
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          jars = [
+              p for p in Path("build/libs").glob("*.jar")
+              if not p.name.endswith("-dev.jar") and "sources" not in p.name
+          ]
+          if not jars:
+              raise SystemExit("No remapped release JAR found in build/libs")
+          release = next((p for p in jars if "-dev" not in p.name), jars[0])
+          shutil.copy2(release, "build/release/ReplayFPS-1.21.1.jar")
+          print(f"Selected remapped JAR: {release}")
+          PY
+          zip -qr build/release/ReplayFPS-1.21.1-source.zip . \
+            -x './.git/*' './.github/*' './.gradle/*' './build/*' './upstream/*' './ccap_viewer/*'
+
+      - name: Upload remapped mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReplayFPS-1.21.1
+          path: build/release/ReplayFPS-1.21.1.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReplayFPS-1.21.1-source
+          path: build/release/ReplayFPS-1.21.1-source.zip
+          if-no-files-found: error
+          retention-days: 30
