@@ -45,7 +45,6 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
-jar { from('LICENSE') { rename { it + '_' + project.base.archivesName.get() } } }
 publishing { publications { mavenJava(MavenPublication) { from components.java } } }
 """, encoding="utf-8")
 
@@ -333,7 +332,7 @@ meta = json.loads(meta_file.read_text(encoding="utf-8"))
 meta["version"] = "$" + "{version}"
 meta["name"] = "ReplayFPS"
 meta["description"] = "Captures high-frequency first-person camera data for smoother ReplayMod playback."
-meta["license"] = "GPL-3.0-or-later"
+meta["license"] = "MIT"
 meta["depends"] = {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",
