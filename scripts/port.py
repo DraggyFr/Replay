@@ -26,6 +26,7 @@ dependencies {
     modImplementation 'maven.modrinth:Nv2fQJo5:817Sc9Lc'
     modImplementation 'me.shedaniel.cloth:cloth-config-fabric:' + project.cloth_config_version
     modApi 'maven.modrinth:mOgUt4GM:v6Xx3fbU'
+    include(implementation(annotationProcessor('io.github.llamalad7:mixinextras-fabric:0.4.1')))
     include(implementation(annotationProcessor('com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.2.0-beta.6')))
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.1'
     testImplementation 'org.junit.jupiter:junit-jupiter-params:5.10.1'
@@ -79,6 +80,16 @@ validateDistributionUrl=true
 zipStoreBase=GRADLE_USER_HOME
 zipStorePath=wrapper/dists
 """, encoding="utf-8")
+
+# ReplayMod 1.21.x exposes the standard MixinExtras package, not its old relocated namespace.
+mixin_file = root / "src/main/java/com/igrium/replayfps/core/mixin/FullReplaySenderMixin.java"
+if mixin_file.exists():
+    mixin_text = mixin_file.read_text(encoding="utf-8")
+    mixin_text = mixin_text.replace(
+        "com.replaymod.lib.com.llamalad7.mixinextras.injector.ModifyExpressionValue",
+        "com.llamalad7.mixinextras.injector.ModifyExpressionValue"
+    )
+    mixin_file.write_text(mixin_text, encoding="utf-8")
 
 # 1.21 Identifier factory migration.
 for f in (root / "src/main/java").rglob("*.java"):
