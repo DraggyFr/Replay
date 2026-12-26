@@ -91,16 +91,45 @@ if mixin_file.exists():
     )
     mixin_file.write_text(mixin_text, encoding="utf-8")
 
-# 1.21 Identifier factory migration.
+# 1.21 Identifier factory migration. Use a direct token replacement so every
+# constructor shape (literal, variable, and namespace/path) is covered.
 for f in (root / "src/main/java").rglob("*.java"):
-    s = f.read_text(encoding="utf-8")
-    s = re.sub(r'new Identifier\\((\"[^\"]+\"),\\s*(\"[^\"]+\")\\)',
-               lambda m: 'Identifier.of(' + m.group(1) + ', ' + m.group(2) + ')', s)
-    s = re.sub(r'new Identifier\\((\"[^\"]+:[^\"]+\")\\)',
-               lambda m: 'Identifier.of(' + m.group(1) + ')', s)
-    s = re.sub(r'new Identifier\\((\\w+)\\)',
-               lambda m: 'Identifier.of(' + m.group(1) + ')', s)
-    f.write_text(s, encoding="utf-8")
+    source = f.read_text(encoding="utf-8")
+    source = source.replace("new Identifier(", "Identifier.of(")
+    f.write_text(source, encoding="utf-8")
+
+# Minecraft 1.21.1 API migrations.
+equipment = root / "src/main/java/com/igrium/replayfps/game/networking/redirector/EntityEquipmentUpdateRedirector.java"
+if equipment.exists():
+    source = equipment.read_text(encoding="utf-8").replace("packet.getId()", "packet.getEntityId()")
+    equipment.write_text(source, encoding="utf-8")
+
+gamemode = root / "src/main/java/com/igrium/replayfps/game/networking/fake_packet/SetGamemodeFakePacket.java"
+if gamemode.exists():
+    source = gamemode.read_text(encoding="utf-8")
+    source = source.replace("GameMode.byId(buf.readString())", "GameMode.byId(buf.readVarInt())")
+    source = source.replace("buf.writeString(gamemode.getId())", "buf.writeVarInt(gamemode.getId())")
+    gamemode.write_text(source, encoding="utf-8")
+
+recording = root / "src/main/java/com/igrium/replayfps/core/recording/ClientRecordingModule.java"
+if recording.exists():
+    source = recording.read_text(encoding="utf-8").replace(
+        "renderContext.tickDelta()", "renderContext.tickCounter().getTickDelta(false)"
+    )
+    recording.write_text(source, encoding="utf-8")
+
+chat = root / "src/main/java/com/igrium/replayfps/core/mixin/ChatHudMixin.java"
+if chat.exists():
+    source = chat.read_text(encoding="utf-8")
+    source = source.replace(
+        "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;ILnet/minecraft/client/gui/hud/MessageIndicator;Z)V",
+        "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V"
+    )
+    source = source.replace(
+        "Text message, MessageSignatureData signature, int ticks, MessageIndicator indicator, boolean refresh, CallbackInfo ci",
+        "Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci"
+    )
+    chat.write_text(source, encoding="utf-8")
 
 (root / "src/main/java/com/igrium/replayfps/core/networking/FakePacketManager.java").write_text("""package com.igrium.replayfps.core.networking;
 import java.util.Collections;
