@@ -108,7 +108,7 @@ gamemode = root / "src/main/java/com/igrium/replayfps/game/networking/fake_packe
 if gamemode.exists():
     source = gamemode.read_text(encoding="utf-8")
     source = source.replace("GameMode.byId(buf.readString())", "GameMode.byId(buf.readVarInt())")
-    source = source.replace("buf.writeString(gamemode.getId())", "buf.writeVarInt(gamemode.getId())")
+    source = source.replace("buf.writeVarInt(gamemode.getId())", "buf.writeVarInt(gamemode.getId())")
     gamemode.write_text(source, encoding="utf-8")
 
 recording = root / "src/main/java/com/igrium/replayfps/core/recording/ClientRecordingModule.java"
@@ -249,7 +249,7 @@ import net.minecraft.world.GameMode;
 public record SetGamemodeFakePacket(GameMode gamemode) implements CustomPayload {
     public static final Id<SetGamemodeFakePacket> ID = new Id<>(Identifier.of("replayfps", "set_gamemode"));
     public static final PacketCodec<RegistryByteBuf, SetGamemodeFakePacket> CODEC = PacketCodec.of(SetGamemodeFakePacket::write, SetGamemodeFakePacket::new);
-    public SetGamemodeFakePacket(RegistryByteBuf buf) { this(GameMode.byId(buf.readString())); }
+    public SetGamemodeFakePacket(RegistryByteBuf buf) { this(GameMode.byId(buf.readVarInt())); }
     private void write(RegistryByteBuf buf) { buf.writeString(gamemode.getId()); }
     @Override public Id<? extends CustomPayload> getId() { return ID; }
     public static void apply(SetGamemodeFakePacket packet, ClientPlaybackModule module, ClientCapPlayer cap, PlayerEntity player) {
