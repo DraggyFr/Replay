@@ -98,6 +98,25 @@ for f in (root / "src/main/java").rglob("*.java"):
     source = source.replace("new Identifier(", "Identifier.of(")
     f.write_text(source, encoding="utf-8")
 
+# GameRenderer.render changed in 1.21.1 from (float, long, boolean)
+# to (RenderTickCounter, boolean). Keep both hooks and their original logic,
+# but update their callback descriptors to match the new target method.
+renderer = root / "src/main/java/com/igrium/replayfps/core/mixin/GameRendererMixin.java"
+if renderer.exists():
+    source = renderer.read_text(encoding="utf-8")
+    source = source.replace(
+        "import net.minecraft.client.render.GameRenderer;",
+        "import net.minecraft.client.render.GameRenderer;\nimport net.minecraft.client.render.RenderTickCounter;"
+    )
+    old_start = "void replayfps$onStartRender(float tickDelta, long startTime, boolean tick, CallbackInfo ci)"
+    new_start = "void replayfps$onStartRender(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci)"
+    old_end = "void replayfps$onEndRender(float tickDelta, long startTime, boolean tick, CallbackInfo ci)"
+    new_end = "void replayfps$onEndRender(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci)"
+    if old_start not in source or old_end not in source:
+        raise SystemExit("Unexpected upstream GameRendererMixin signatures; refusing an unsafe partial patch")
+    source = source.replace(old_start, new_start).replace(old_end, new_end)
+    renderer.write_text(source, encoding="utf-8")
+
 # Minecraft 1.21.1 API migrations.
 equipment = root / "src/main/java/com/igrium/replayfps/game/networking/redirector/EntityEquipmentUpdateRedirector.java"
 if equipment.exists():
