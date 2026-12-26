@@ -104,12 +104,6 @@ if equipment.exists():
     source = equipment.read_text(encoding="utf-8").replace("packet.getId()", "packet.getEntityId()")
     equipment.write_text(source, encoding="utf-8")
 
-gamemode = root / "src/main/java/com/igrium/replayfps/game/networking/fake_packet/SetGamemodeFakePacket.java"
-if gamemode.exists():
-    source = gamemode.read_text(encoding="utf-8")
-    source = source.replace("GameMode.byId(buf.readString())", "GameMode.byId(buf.readVarInt())")
-        gamemode.write_text(source, encoding="utf-8")
-
 recording = root / "src/main/java/com/igrium/replayfps/core/recording/ClientRecordingModule.java"
 if recording.exists():
     source = recording.read_text(encoding="utf-8").replace(
